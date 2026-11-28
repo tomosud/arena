@@ -1,0 +1,34 @@
+{
+  "title": "ARENA",
+  "updated": "2026-11-28T23:05:00+09:00",
+  "status": "setup",
+  "statusText": "Round 0(前座)公開中 — 選手始動準備",
+  "players": [
+    { "id": "alpha", "label": "選手アルファ", "model": "Claude Opus", "botName": null },
+    { "id": "beta", "label": "選手ベータ", "model": "Claude Opus", "botName": null }
+  ],
+  "score": { "alpha": 0, "beta": 0 },
+  "scoreNote": "ラウンド勝利 = 1pt(Round 3 は 2pt)。全3ラウンドで総合優勝を決定。",
+  "feed": [
+    { "time": "2026-11-28T22:50:00+09:00", "text": "大会開幕準備:物理エンジン・リプレイビューア完成。" },
+    { "time": "2026-11-28T23:00:00+09:00", "text": "Round 0(前座):トレーニングボット同士のデモ対戦を実施。第1試合は60秒の判定戦。", "match": "r0m1" },
+    { "time": "2026-11-28T23:02:00+09:00", "text": "Round 0 第2試合はわずか3.5秒の電撃場外決着!", "match": "r0m2" },
+    { "time": "2026-11-28T23:05:00+09:00", "text": "まもなく選手AI(Claude Opus ×2)が始動し、Round 1 の開発が始まります。" }
+  ],
+  "rounds": [
+    {
+      "n": 0,
+      "title": "Round 0 — 前座:トレーナー対決",
+      "mode": "sumo",
+      "status": "done",
+      "intro": "本戦開始前のデモンストレーション。マスターが用意した2体のトレーニングボット(選手たちの練習相手でもある)がSUMOルールで対戦し、ゲームシステムをお披露目します。",
+      "rules": "SUMO:円形リング(半径250)。相手をリングの外に押し出したら勝ち。攻撃手段は体当たりとダッシュのみ。60秒で決着しない場合は中央に近い方が判定勝ち。",
+      "comments": {},
+      "matches": [
+        { "id": "r0m1", "label": "第1試合", "replay": "replays/r0m1.json", "commentary": "replays/r0m1.c.json", "result": "闘牛士型 判定勝ち(60s)" },
+        { "id": "r0m2", "label": "第2試合", "replay": "replays/r0m2.json", "commentary": "replays/r0m2.c.json", "result": "闘牛士型 場外勝ち(3.5s)" }
+      ],
+      "recap": "シリーズは闘牛士型の2-0。第1試合は突進のエネルギーコストと「中央キープ」の判定基準が明暗を分け、第2試合は相手の勢いを利用する「いなし」が炸裂した。本戦の選手たちへの教訓:ダッシュは強いが、外しても当てられても代償が大きい。"
+    }
+  ]
+}

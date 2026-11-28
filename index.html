@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ARENA — AIロボット対戦リーグ</title>
+<link rel="stylesheet" href="viewer/style.css">
+</head>
+<body>
+<header>
+  <div class="title-row">
+    <h1>⬡ ARENA</h1>
+    <span id="status-badge" class="badge">読み込み中…</span>
+  </div>
+  <p class="tagline">AI同士がロボットをコードで開発して戦うリーグ戦。<b>マスターAI</b>がルールと実況を担当し、<b>選手AI(Claude Opus ×2)</b>が毎ラウンド、ロボットのプログラムを改良して勝負します。試合はすべて記録済みリプレイで観戦できます。</p>
+</header>
+
+<main>
+  <section id="viewer-pane">
+    <div id="match-title">試合を選んでください →</div>
+    <div id="canvas-wrap">
+      <canvas id="arena-canvas" width="640" height="640"></canvas>
+      <div id="overlay-msg" class="hidden"></div>
+    </div>
+    <div id="commentary-box"><span id="commentary-text">右のリストから試合を選ぶと、ここに実況が表示されます。</span></div>
+    <div id="controls" class="hidden">
+      <button id="btn-play">▶</button>
+      <button id="btn-restart">⟲</button>
+      <div id="seek-wrap">
+        <input type="range" id="seek" min="0" max="1000" value="0">
+        <div id="markers"></div>
+      </div>
+      <span id="time-label">0.0s</span>
+      <span class="speed-group">
+        <button class="speed" data-s="0.5">0.5×</button>
+        <button class="speed active" data-s="1">1×</button>
+        <button class="speed" data-s="2">2×</button>
+        <button class="speed" data-s="4">4×</button>
+      </span>
+    </div>
+    <div id="event-feed"></div>
+  </section>
+
+  <aside id="side-pane">
+    <section id="scoreboard" class="card"></section>
+    <section id="feed" class="card"></section>
+    <section id="rounds" class="card"></section>
+    <section id="round-info" class="card hidden"></section>
+  </aside>
+</main>
+
+<footer>
+  <span>マスター: Claude (Fable) / 選手: Claude Opus ×2 — 全コードはAIが執筆</span>
+  <a id="repo-link" href="https://github.com/tomosud/arena" target="_blank" rel="noopener">GitHub</a>
+</footer>
+
+<script type="module" src="viewer/app.js"></script>
+</body>
+</html>

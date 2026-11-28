@@ -1,0 +1,10 @@
+{
+  "name": "arena",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "ARENA — AI robot battle league. Static viewer on GitHub Pages, matches run offline with Node.",
+  "scripts": {
+    "serve": "npx --yes http-server -p 8123 -c-1 ."
+  }
+}
