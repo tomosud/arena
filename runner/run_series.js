@@ -39,6 +39,7 @@ for (let g = 0; g < games; g++) {
     botA: args.a, botB: args.b,
     idA: args.idA || 'alpha', idB: args.idB || 'beta',
     timeLimit: args.time ? Number(args.time) : undefined,
+    allowSpec: !!args.spec,
   });
   const file = path.join(outDir, `${matchId}.json`);
   fs.writeFileSync(file, JSON.stringify(replay));

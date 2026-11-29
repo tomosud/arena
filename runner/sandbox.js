@@ -29,7 +29,8 @@ export function loadBot(path, id) {
   const probe = new vm.Script(
     '({ hasUpdate: typeof update === "function",' +
     '   name: typeof NAME === "string" ? NAME : null,' +
-    '   catchphrase: typeof CATCHPHRASE === "string" ? CATCHPHRASE : null })'
+    '   catchphrase: typeof CATCHPHRASE === "string" ? CATCHPHRASE : null,' +
+    '   spec: (typeof SPEC === "object" && SPEC) ? JSON.parse(JSON.stringify(SPEC)) : null })'
   ).runInContext(ctx, { timeout: LOAD_TIMEOUT_MS });
   if (!probe.hasUpdate) {
     throw new Error('bot must define function update(input)');
@@ -43,6 +44,7 @@ export function loadBot(path, id) {
     bytes,
     name: probe.name ? String(probe.name).slice(0, 40) : id,
     catchphrase: probe.catchphrase ? String(probe.catchphrase).slice(0, 80) : '',
+    spec: probe.spec,
     logs,
     get strikes() { return strikes; },
     get disabled() { return disabled; },

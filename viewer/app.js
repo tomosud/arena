@@ -26,9 +26,15 @@ async function init() {
   await refreshIndex();
   setInterval(refreshIndex, POLL_MS);
   requestAnimationFrame(loop);
-  // deep link: #m=r1m2
+  tryHashLink();
+  window.addEventListener('hashchange', tryHashLink);
+}
+
+function tryHashLink() {
   const m = location.hash.match(/#m=([\w-]+)/);
-  if (m) selectMatchById(m[1]);
+  if (m && index && (!replay || activeMatchId !== m[1]) && findMatch(m[1])) {
+    selectMatchById(m[1]);
+  }
 }
 
 async function refreshIndex() {
@@ -40,6 +46,7 @@ async function refreshIndex() {
     indexRaw = raw;
     index = JSON.parse(raw);
     renderSide();
+    if (!replay) tryHashLink();
   } catch (e) { /* offline or mid-push; retry on next poll */ }
 }
 
@@ -209,10 +216,15 @@ function setupCanvas() {
   return { w, h };
 }
 
+function stride() { return (replay.meta.format || 1) >= 2 ? 6 : 5; }
+
 function botAt(fi, i) {
   const f = replay.frames[fi];
-  const o = i * 5;
-  return { x: f[o], y: f[o + 1], angle: f[o + 2], hp: f[o + 3], energy: f[o + 4] };
+  const s = stride(), o = i * s;
+  return {
+    x: f[o], y: f[o + 1], angle: f[o + 2], hp: f[o + 3], energy: f[o + 4],
+    flags: s >= 6 ? f[o + 5] : 0,
+  };
 }
 
 function lerpAngle(a, b, t) {
@@ -288,27 +300,50 @@ function draw() {
 
   // projectiles (from frame i0)
   const f0 = replay.frames[i0];
-  const nProj = f0[10] || 0;
+  const pOff = 2 * stride();
+  const nProj = f0[pOff] || 0;
   ctx.fillStyle = '#ffe8c2';
   for (let p = 0; p < nProj; p++) {
-    const px = f0[11 + p * 2], py = f0[12 + p * 2];
+    const px = f0[pOff + 1 + p * 2], py = f0[pOff + 2 + p * 2];
     ctx.beginPath(); ctx.arc(px, py, 4, 0, Math.PI * 2); ctx.fill();
   }
 
   // robots
   for (let i = 0; i < 2; i++) {
     const b = interpBot(i0, i1, fr, i);
+    const R = meta.bots[i].radius || 22;
     const dead = b.hp <= 0 && meta.mode !== 'sumo';
     ctx.globalAlpha = dead ? 0.35 : 1;
     ctx.fillStyle = COLORS[i];
-    ctx.beginPath(); ctx.arc(b.x, b.y, 22, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(b.x, b.y, R, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = '#0b0d10'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.moveTo(b.x, b.y);
-    ctx.lineTo(b.x + Math.cos(b.angle) * 20, b.y + Math.sin(b.angle) * 20); ctx.stroke();
+    ctx.lineTo(b.x + Math.cos(b.angle) * (R - 2), b.y + Math.sin(b.angle) * (R - 2)); ctx.stroke();
+    // shield stance (guard flag)
+    if (b.flags & 1) {
+      ctx.strokeStyle = '#9fd8ff'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(b.x, b.y, R + 7, b.angle - 2.1, b.angle + 2.1); ctx.stroke();
+    }
     // name tag
     ctx.fillStyle = '#d8dde5'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(meta.bots[i].name, b.x, b.y - 30);
+    ctx.fillText(meta.bots[i].name, b.x, b.y - R - 8);
     ctx.globalAlpha = 1;
+  }
+
+  // arm swing flashes
+  for (const e of replay.events) {
+    const age = tNow - e.t;
+    if (age < 0 || age > 0.25) continue;
+    if ((e.type === 'swing' || e.type === 'armHit') && e.who >= 0) {
+      const b = interpBot(i0, i1, fr, e.who);
+      const R = (meta.bots[e.who].radius || 22) + 28;
+      const k = age / 0.25;
+      ctx.strokeStyle = '#ffffff'; ctx.globalAlpha = (1 - k);
+      ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(b.x, b.y, R, b.angle - 1.0 + k * 0.6, b.angle + 1.0 - k * 0.2);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
   }
 
   // HUD bars
@@ -319,8 +354,13 @@ function draw() {
     ctx.fillStyle = COLORS[i]; ctx.font = 'bold 13px sans-serif';
     ctx.fillText(meta.bots[i].name, i === 0 ? x : w - 14, 24);
     let y = 32;
-    if (meta.mode !== 'sumo') { bar(x, y, 150, 8, b.hp / 100, COLORS[i], 'HP'); y += 14; }
+    if (meta.mode !== 'sumo') { bar(x, y, 150, 8, b.hp / (meta.bots[i].maxHp || 100), COLORS[i], 'HP'); y += 14; }
     bar(x, y, 150, 6, b.energy / 100, '#8f9bad', 'EN');
+    const mods = meta.bots[i].modules || [];
+    if (mods.length) {
+      ctx.fillStyle = '#8b95a3'; ctx.font = '10px sans-serif';
+      ctx.fillText(mods.join(' / '), i === 0 ? x : w - 14, y + 16);
+    }
   }
 
   // end overlay
@@ -375,12 +415,13 @@ function setCommentary(c) {
 const EV_JP = {
   dash: 'ダッシュ!', fire: '発射', hit: '被弾!', dashHit: 'ダッシュヒット!',
   clash: '激突', edge: '場外ピンチ', out: '場外!!', ko: 'KO!!', end: '試合終了',
+  swing: 'アーム振り!', armHit: 'アーム直撃!!', guardBlock: '攻撃、シールドに阻まれる!',
   strikes: 'ボット不調(エラー/タイムアウト)',
 };
 
 function renderMarkers() {
   const mk = $('markers');
-  const important = replay.events.filter(e => ['out', 'ko', 'hit', 'dashHit', 'clash'].includes(e.type));
+  const important = replay.events.filter(e => ['out', 'ko', 'hit', 'dashHit', 'armHit', 'guardBlock', 'clash'].includes(e.type));
   mk.innerHTML = important.map(e =>
     `<i style="left:${(e.t / duration) * 100}%"></i>`).join('');
 }

@@ -17,6 +17,8 @@ export function runMatch(opts) {
   const st = createMatch({
     mode: opts.mode, seed: opts.seed ?? 1, flip: !!opts.flip,
     timeLimit: opts.timeLimit,
+    allowSpec: !!opts.allowSpec,
+    specs: [botA.spec, botB.spec],
   });
   const frames = [];
   let result = null;
@@ -35,7 +37,7 @@ export function runMatch(opts) {
   }
   const replay = {
     meta: {
-      format: 1,
+      format: 2,
       mode: st.modeName,
       round: opts.round ?? 0,
       matchId: opts.matchId || 'match',
@@ -43,10 +45,14 @@ export function runMatch(opts) {
       flip: !!opts.flip,
       arena: st.arena,
       fps: 60 / FRAME_SKIP,
-      bots: [
-        { id: botA.id, name: botA.name, catchphrase: botA.catchphrase, bytes: botA.bytes },
-        { id: botB.id, name: botB.name, catchphrase: botB.catchphrase, bytes: botB.bytes },
-      ],
+      bots: [botA, botB].map((bot, i) => ({
+        id: bot.id, name: bot.name, catchphrase: bot.catchphrase, bytes: bot.bytes,
+        radius: st.bots[i].stats.radius,
+        maxHp: st.bots[i].stats.maxHp,
+        modules: Object.keys(st.bots[i].mods).filter(k => st.bots[i].mods[k]),
+        spec: st.allowSpec ? bot.spec : null,
+        specCost: st.specs[i].cost,
+      })),
       result: { ...result, time: r1(result.ticks * DT) },
     },
     frames,
@@ -58,7 +64,8 @@ export function runMatch(opts) {
 function recordFrame(st) {
   const f = [];
   for (const b of st.bots) {
-    f.push(r1(b.x), r1(b.y), r2(b.angle), Math.round(b.hp), Math.round(b.energy));
+    f.push(r1(b.x), r1(b.y), r2(b.angle), Math.round(b.hp), Math.round(b.energy),
+      (b.guarding ? 1 : 0));
   }
   f.push(st.projectiles.length);
   for (const p of st.projectiles) f.push(r1(p.x), r1(p.y));
@@ -79,7 +86,9 @@ function makeDigest(replay, st) {
       id: bot.id,
       dashes: count('dash', i),
       shots: count('fire', i),
-      hits: count('hit', i) + count('dashHit', i),
+      swings: count('swing', i),
+      hits: count('hit', i) + count('dashHit', i) + count('armHit', i),
+      blockedByEnemyGuard: count('guardBlock', i),
       edgeWarnings: count('edge', i),
       damageDealt: Math.round(st.bots[i].damageDealt),
       finalHp: Math.round(st.bots[i].hp),

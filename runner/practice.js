@@ -23,5 +23,6 @@ const { digest } = runMatch({
   botA: me, botB: foe,
   idA: 'you', idB: 'opponent',
   matchId: 'practice',
+  allowSpec: argv.includes('--spec'),
 });
 console.log(JSON.stringify(digest, null, 1));
